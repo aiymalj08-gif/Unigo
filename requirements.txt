@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+psycopg2-binary
+pyjwt
+numpy
+opencv-python-headless
+pillow
+python-multipart
+pydantic

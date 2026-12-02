@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniGo — University Registration System</title>
+<style>
+  :root{--blue:#2463eb;--ink:#1d2430;--muted:#6b7280;--line:#e3e6ea;--bg:#f4f6f9}
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line)}
+  header h1{font-size:1.25rem;margin:0}
+  header h1 span{color:var(--blue)}
+  #who{margin-left:auto;font-size:.9em;color:var(--muted)}
+  main{max-width:1280px;margin:22px auto;padding:0 20px}
+  nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  nav button{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:.95em}
+  nav button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+  .go{padding:7px 14px;background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:7px;cursor:pointer;font-size:.92em}
+  .go.ghost{background:#fff;color:var(--blue)}
+  .hint{color:var(--muted);font-size:.88em}
+  input,select{padding:6px 8px;border:1px solid #c9ced6;border-radius:6px;font-size:.92em}
+  #login-box{max-width:360px;margin:70px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px}
+  #login-box h2{margin:0 0 14px}
+  #login-box label{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:.9em}
+  #login-box .go{width:100%;padding:10px}
+  #login-msg{color:#c0392b;min-height:1.3em;font-size:.9em;margin-top:8px}
+  #face-box{max-width:360px;margin:70px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px}
+  #face-box h2{margin:0 0 10px}
+  video.cam{display:block;max-width:100%;height:auto;border-radius:8px;background:#000;transform:scaleX(-1)}
+  .prompt{min-height:1.6em;margin:10px 0;font-weight:700;font-size:1.15em;color:var(--blue)}
+  .f-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+  .f-row label{display:flex;flex-direction:column;gap:4px;font-size:.85em}
+  @media print{header,nav{display:none}}
+</style>
+<style>
+  .sch-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+  .sch-bar label{display:flex;flex-direction:column;font-size:.85em;gap:3px}
+  .sch-msg{min-height:1.4em;margin:6px 0;font-size:.92em}
+  .sch-msg.err{color:#c0392b}.sch-msg.ok{color:#1e8449}
+  .sch-live{font-size:.8em;opacity:.65;margin-left:auto}
+  .sch-live.flash{opacity:1;color:#1e8449;font-weight:600}
+  .sch-grid{display:grid;grid-template-columns:48px repeat(6,minmax(110px,1fr));border:1px solid #d0d4da;border-radius:8px;overflow-x:auto;background:#fff}
+  .sch-head{font-weight:600;text-align:center;padding:6px 0;border-bottom:1px solid #d0d4da;background:#f5f6f8;font-size:.9em}
+  .sch-col{position:relative;border-left:1px solid #eceef1}
+  .sch-times{position:relative}
+  .sch-times span{position:absolute;right:6px;font-size:.72em;color:#888;transform:translateY(-50%)}
+  .sch-line{position:absolute;left:0;right:0;border-top:1px dashed #eceef1}
+  .sch-cls{position:absolute;left:3px;right:3px;border-radius:6px;padding:3px 5px;font-size:.74em;line-height:1.25;
+           overflow:hidden;color:#fff;cursor:default;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .sch-cls b{display:block;font-size:1.08em}
+  .sch-cls.editable{cursor:pointer}.sch-cls.editable:hover{outline:2px solid #222}
+  .sch-cls.changed{animation:schpulse 1.6s ease-out}
+  @keyframes schpulse{0%{box-shadow:0 0 0 4px #f1c40f}100%{box-shadow:0 0 0 0 transparent}}
+  .sch-edit{border:1px solid #d0d4da;border-radius:8px;padding:12px;margin-top:12px;background:#fafbfc}
+  .sch-edit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:8px}
+  .sch-edit label{display:flex;flex-direction:column;font-size:.85em;gap:3px}
+  .sch-table{width:100%;border-collapse:collapse;font-size:.88em}
+  .sch-table th,.sch-table td{border-bottom:1px solid #e3e6ea;padding:6px 6px;text-align:left;vertical-align:top}
+  .sch-table th{background:#f5f6f8;position:sticky;top:0}
+  .sch-table tr.mine{background:#eafaf1}
+  .sch-table tr.bad td{color:#999}
+  .sch-tag{display:inline-block;font-size:.75em;padding:1px 6px;border-radius:10px;background:#eee;margin:1px 2px 0 0;white-space:nowrap}
+  .sch-tag.red{background:#fdecea;color:#c0392b}.sch-tag.green{background:#e8f8ef;color:#1e8449}
+  .sch-btn{padding:4px 10px;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer;font-size:.85em}
+  .sch-btn.add{border-color:#1e8449;color:#1e8449}.sch-btn.del{border-color:#c0392b;color:#c0392b}
+  .sch-btn:disabled{opacity:.4;cursor:not-allowed}
+  .sch-scroll{max-height:60vh;overflow:auto;border:1px solid #e3e6ea;border-radius:8px}
+  /* transcript — looks like the university PDF */
+  .tr-doc{background:#fff;color:#000;padding:18px;border:1px solid #d0d4da;border-radius:8px;font-family:"Times New Roman",serif}
+  .tr-doc h3{text-align:center;margin:0 0 10px}
+  .tr-info{display:grid;grid-template-columns:220px 1fr;gap:2px 10px;font-size:.92em;margin-bottom:14px}
+  .tr-doc table{width:100%;border-collapse:collapse;font-size:.85em}
+  .tr-doc th,.tr-doc td{border:1px solid #000;padding:3px 5px}
+  .tr-doc th{background:#f0f0f0;text-align:center}
+  .tr-doc td.n{text-align:center}
+  .tr-term td{font-weight:700;background:#fafafa}
+  .tr-sum td{font-style:italic}
+  .tr-total{margin-top:10px;font-weight:700}
+  .tr-notes{font-size:.78em;margin-top:10px}
+  @page{size:A4;margin:12mm}
+  @media print{body *{visibility:hidden}#tr-doc,#tr-doc *{visibility:visible}#tr-doc{position:absolute;left:0;top:0;width:100%;border:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uni<span>Go</span></h1>
+  <span id="who"></span>
+  <button class="go ghost" id="logout" hidden>Sign out</button>
+</header>
+
+<form id="login-box" hidden>
+  <h2>Sign in</h2>
+  <label>Username<input id="l-user" autocomplete="username" required></label>
+  <label>Password<input id="l-pass" type="password" autocomplete="current-password" required></label>
+  <button class="go" type="submit">Sign in</button>
+  <div id="login-msg" aria-live="polite"></div>
+</form>
+
+<div id="face-box" hidden>
+  <h2>Face check</h2>
+  <p class="hint">Second step. Good light, only one face in the frame. Press Start and follow the prompts: look straight, then turn your head left and right as asked. A photo or a video of a face will not pass.</p>
+  <video class="cam" id="l-video" width="320" height="240" autoplay muted playsinline></video>
+  <div class="prompt" id="l-prompt" aria-live="assertive"></div>
+  <div class="f-row"><button class="go" id="l-snap" type="button">Start check</button><button class="go ghost" id="l-back" type="button">Cancel</button></div>
+  <div id="l-msg" class="sch-msg err" aria-live="polite"></div>
+</div>
+
+<main id="app" hidden>
+  <nav role="tablist">
+    <button role="tab" id="tab-sched" aria-selected="false" aria-controls="sched" tabindex="-1" data-tab="sched">Schedule</button>
+    <button role="tab" id="tab-pick"  aria-selected="false" aria-controls="pick"  tabindex="-1" data-tab="pick">Course selection</button>
+    <button role="tab" id="tab-trans" aria-selected="false" aria-controls="trans" tabindex="-1" data-tab="trans">Transcript</button>
+    <button role="tab" id="tab-face" aria-selected="false" aria-controls="face" tabindex="-1" data-tab="face">Face ID</button>
+  </nav>
+<section class="panel" id="sched" role="tabpanel" aria-labelledby="tab-sched" hidden>
+  <div class="sch-bar">
+    <label>Term<select id="s-term"></select></label>
+    <label class="sch-admin" hidden>Student ID<input id="s-student" type="number" min="1" style="width:90px"></label>
+    <label class="sch-admin" hidden>or Instructor ID<input id="s-instr" type="number" min="1" style="width:90px"></label>
+    <button class="go" id="s-load">Show</button>
+    <span id="s-sum"></span>
+    <span class="sch-live" id="s-live">● updates automatically</span>
+  </div>
+  <div class="sch-msg" id="s-msg" aria-live="polite"></div>
+  <div class="sch-grid" id="s-grid"></div>
+  <div class="sch-edit" id="s-edit" hidden></div>
+</section>
+
+<section class="panel" id="pick" role="tabpanel" aria-labelledby="tab-pick" hidden>
+  <div class="sch-bar">
+    <label>Term<select id="p-term"></select></label>
+    <label>Search<input id="p-q" placeholder="code, title, instructor"></label>
+    <label class="sch-admin" hidden>Student ID<input id="p-student" type="number" min="1" style="width:90px"></label>
+    <label><span><input type="checkbox" id="p-free"> hide time clashes</span></label>
+    <span id="p-sum"></span>
+  </div>
+  <p class="hint">Green rows are your courses. “Replace…” drops the old course and registers the new one in one step: if the new one can't be taken (full, time clash), you keep the old one.</p>
+  <div class="sch-msg" id="p-msg" aria-live="polite"></div>
+  <div class="sch-scroll"><table class="sch-table" id="p-table"></table></div>
+</section>
+
+<section class="panel" id="trans" role="tabpanel" aria-labelledby="tab-trans" hidden>
+  <div class="sch-bar">
+    <label class="sch-admin" hidden>Student ID<input id="t-student" type="number" min="1" style="width:90px"></label>
+    <button class="go" id="t-load">Show</button>
+    <button class="go ghost" id="t-print">Print / PDF</button>
+  </div>
+  <div class="sch-msg" id="t-msg" aria-live="polite"></div>
+  <div id="tr-doc" class="tr-doc" hidden></div>
+</section>
+
+<section class="panel" id="face" role="tabpanel" aria-labelledby="tab-face" hidden>
+  <p class="hint">Add a face check after your password. Only 128 numbers are stored, never the photo. Saving needs your password and a live check (look straight, then turn your head left and right as asked); removing needs your password.</p>
+  <p id="f-state"><b></b></p>
+  <video class="cam" id="f-video" width="320" height="240" autoplay muted playsinline></video>
+  <div class="prompt" id="f-prompt" aria-live="assertive"></div>
+  <div class="f-row">
+    <button class="go ghost" id="f-cam" type="button">Start camera</button>
+    <label>Password<input id="f-pass" type="password" autocomplete="current-password"></label>
+    <button class="go" id="f-enroll" type="button">Save my face</button>
+    <button class="go ghost" id="f-remove" type="button">Remove my face</button>
+  </div>
+  <div class="sch-msg" id="f-msg" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+// ---- sign in / sign out + tab switching
+(() => {
+  const $ = id => document.getElementById(id);
+  const token = () => localStorage.getItem("token");
+
+  async function start() {
+    if (!token()) return showLogin();
+    const r = await fetch("/api/me", {headers: {Authorization: "Bearer " + token()}});
+    if (!r.ok) { localStorage.removeItem("token"); return showLogin(); }
+    const me = await r.json();
+    $("who").textContent = `${me.username} · ${me.role}`;
+    $("logout").hidden = false;
+    $("app").hidden = false;
+    openTab(localStorage.getItem("tab") || "sched");
+  }
+  function showLogin() { $("login-box").hidden = false; $("l-user").focus(); }
+
+  $("login-box").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: $("l-user").value.trim(), password: $("l-pass").value})});
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { $("login-msg").textContent = body.detail || "Sign-in failed."; return; }
+    if (body.face_required) { $("l-pass").value = ""; window.faceLogin(body); return; }
+    localStorage.setItem("token", body.token);
+    location.reload();
+  });
+  $("logout").onclick = () => { localStorage.removeItem("token"); location.reload(); };
+
+  function openTab(id) {
+    if (window.faceStopCam) window.faceStopCam();
+    if (!$(id)) id = "sched";
+    document.querySelectorAll('nav [role="tab"]').forEach(b => {
+      const on = b.dataset.tab === id;
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll("main .panel").forEach(p => p.hidden = p.id !== id);
+    localStorage.setItem("tab", id);
+  }
+  document.querySelectorAll('nav [role="tab"]').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+
+  window.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+<script>
+(() => {
+  // ---- where the sign-in token lives: change this line if your login stores it elsewhere
+  const getToken = () => localStorage.getItem("token") || localStorage.getItem("access_token")
+                      || sessionStorage.getItem("token") || sessionStorage.getItem("access_token") || "";
+  const POLL_MS = 3000;   // how often to check the database for schedule changes
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
+  const SEM = {Fall:"Fall", Spring:"Spring", Summer:"Summer"};
+  const START = 8, END = 21, PX = 1.1;               // grid from 08:00 to 21:00, 1.1 px per minute
+  const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const colorOf = code => `hsl(${[...code].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360} 55% 42%)`;
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, {...opts, headers: {"Content-Type": "application/json",
+                                 "Authorization": "Bearer " + getToken(), ...(opts.headers || {})}});
+    let body = null; try { body = await r.json(); } catch {}
+    if (!r.ok) {
+      let d = body && body.detail;
+      if (Array.isArray(d)) d = d.map(x => String(x.msg).replace(/^Value error, /, "")).join("; ");
+      throw new Error(d || r.statusText);
+    }
+    return body;
+  }
+  const say = (el, text, kind = "") => { el.textContent = text; el.className = "sch-msg " + kind; };
+
+  let me = null, terms = null;
+  async function init() {
+    if (me) return true;
+    try {
+      me = await api("/api/me");
+      terms = await api("/api/terms");
+    } catch (e) { ["s-msg","p-msg","t-msg"].forEach(id => say($(id), "Please sign in: " + e.message, "err")); return false; }
+    const opts = terms.terms.map(t => `<option value="${t.year}|${t.semester}">${SEM[t.semester]} ${t.year}</option>`).join("");
+    for (const id of ["s-term","p-term"]) { $(id).innerHTML = opts; $(id).value = terms.current.year + "|" + terms.current.semester; }
+    if (me.role === "admin") document.querySelectorAll(".sch-admin").forEach(el => el.hidden = false);
+    if (me.role === "instructor") { $("p-student").closest("label").hidden = false; $("t-student").closest("label").hidden = false; }
+    return true;
+  }
+  const termQS = sel => { const [y, s] = $(sel).value.split("|"); return `year=${y}&semester=${s}`; };
+
+  // ======================================================= SCHEDULE (weekly grid)
+  let lastClasses = new Map(), lookups = null;
+  async function loadSchedule(fromPoll = false) {
+    if (!await init()) return;
+    let qs = termQS("s-term");
+    if ($("s-student").value) qs += "&student_id=" + $("s-student").value;
+    else if ($("s-instr").value) qs += "&instructor_id=" + $("s-instr").value;
+    try {
+      const d = await api("/api/schedule?" + qs);
+      drawGrid(d, fromPoll);
+      $("s-sum").textContent = `${new Set(d.classes.map(c => c.section_id)).size} courses · ${d.credits} credits`;
+      if (!fromPoll) say($("s-msg"), d.classes.length ? "" : "No classes this term.");
+    } catch (e) { say($("s-msg"), e.message, "err"); }
+  }
+
+  function drawGrid(d, highlight) {
+    const g = $("s-grid"), h = (END - START) * 60 * PX;
+    const canEdit = me.role === "admin" || (me.role === "instructor" && d.who === "instructor");
+    let html = `<div class="sch-head"></div>` + DAYS.map(x => `<div class="sch-head">${x}</div>`).join("");
+    html += `<div class="sch-times" style="height:${h}px">`;
+    for (let t = START; t < END; t++) html += `<span style="top:${(t - START) * 60 * PX}px">${String(t).padStart(2,"0")}:00</span>`;
+    html += `</div>`;
+    const now = new Map();
+    for (let day = 1; day <= 6; day++) {
+      html += `<div class="sch-col" style="height:${h}px">`;
+      for (let t = START + 1; t < END; t++) html += `<div class="sch-line" style="top:${(t - START) * 60 * PX}px"></div>`;
+      for (const c of d.classes.filter(c => c.day === day)) {
+        const key = `${c.meeting_id}`, sig = `${c.day}|${c.start}|${c.end}|${c.course_code}|${c.room_number}|${c.instructor_name}`;
+        now.set(key, sig);
+        const changed = highlight && lastClasses.get(key) !== sig;
+        const top = (toMin(c.start) - START * 60) * PX, ht = Math.max((toMin(c.end) - toMin(c.start)) * PX, 26);
+        html += `<div class="sch-cls ${canEdit ? "editable" : ""} ${changed ? "changed" : ""}" data-m="${c.meeting_id}"
+                   style="top:${top}px;height:${ht}px;background:${colorOf(c.course_code)}"
+                   title="${esc(c.course_code + " " + c.course_name + "\n" + c.start + "–" + c.end + " · " + c.room_number + " · " + c.instructor_name)}">
+                   <b>${esc(c.course_code)}</b>${esc(c.start)}–${esc(c.end)} · ${esc(c.room_number)}<br>${esc(c.course_name)}</div>`;
+      }
+      html += `</div>`;
+    }
+    g.innerHTML = html;
+    lastClasses = now;
+    if (canEdit) g.querySelectorAll(".sch-cls").forEach(el =>
+      el.onclick = () => openEditor(d.classes.find(c => String(c.meeting_id) === el.dataset.m)));
+  }
+
+  async function openEditor(c) {
+    const box = $("s-edit"); box.hidden = false;
+    if (me.role === "admin" && !lookups) lookups = await api("/api/lookups");
+    const dayOpts = DAYS.map((x, i) => `<option value="${i + 1}" ${i + 1 === c.day ? "selected" : ""}>${x}</option>`).join("");
+    let adminPart = "";
+    if (me.role === "admin") {
+      adminPart = `<div class="row">
+        <label>Course<select id="e-course">${lookups.courses.map(x =>
+          `<option value="${x.course_id}" ${x.course_code === c.course_code ? "selected" : ""}>${esc(x.course_code + " — " + x.course_name)}</option>`).join("")}</select></label>
+        <label>Instructor<select id="e-instr">${lookups.instructors.map(x =>
+          `<option value="${x.instructor_id}" ${x.name === c.instructor_name ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+        <label>Room<input id="e-room" value="${esc(c.room_number)}" style="width:80px"></label>
+        <button class="go" id="e-sec">Save section</button></div>`;
+    }
+    box.innerHTML = `<b>${esc(c.course_code)} — ${esc(c.course_name)}</b> (section ${c.section_id})
+      <div class="row">
+        <label>Day<select id="e-day">${dayOpts}</select></label>
+        <label>Start<input id="e-start" type="time" value="${c.start}" step="300"></label>
+        <label>End<input id="e-end" type="time" value="${c.end}" step="300"></label>
+        <button class="go" id="e-save">Move class</button>
+        <button class="go ghost" id="e-close">Close</button>
+      </div>${adminPart}`;
+    $("e-close").onclick = () => box.hidden = true;
+    $("e-save").onclick = async () => {
+      try {
+        await api(`/api/meetings/${c.meeting_id}`, {method: "PUT",
+          body: JSON.stringify({day: +$("e-day").value, start: $("e-start").value, end: $("e-end").value})});
+        say($("s-msg"), "Class moved.", "ok"); box.hidden = true; loadSchedule(true);
+      } catch (e) { say($("s-msg"), e.message, "err"); }
+    };
+    if ($("e-sec")) $("e-sec").onclick = async () => {
+      try {
+        await api(`/api/sections/${c.section_id}`, {method: "PATCH", body: JSON.stringify({
+          course_id: +$("e-course").value, instructor_id: +$("e-instr").value, room_number: $("e-room").value.trim()})});
+        say($("s-msg"), "Section updated.", "ok"); box.hidden = true; loadSchedule(true);
+      } catch (e) { say($("s-msg"), e.message, "err"); }
+    };
+  }
+
+  // ======================================================= COURSE SELECTION
+  let pickData = null, qTimer = null;
+  async function loadPick() {
+    if (!await init()) return;
+    let qs = termQS("p-term") + "&q=" + encodeURIComponent($("p-q").value.trim());
+    if ($("p-student").value) qs += "&student_id=" + $("p-student").value;
+    try { pickData = await api("/api/sections?" + qs); drawPick(); }
+    catch (e) { say($("p-msg"), e.message, "err"); }
+  }
+  const fmtTimes = ms => ms.map(m => `<span class="sch-tag">${DAYS[m.day - 1]} ${m.start}–${m.end}</span>`).join("") || "—";
+
+  function drawPick() {
+    const rows = pickData.sections, mine = rows.filter(s => s.registered);
+    const canChoose = pickData.student_id && (me.role === "student" || me.role === "admin");
+    $("p-sum").textContent = pickData.student_id
+      ? `Selected: ${mine.length} courses · ${mine.reduce((a, s) => a + s.credits, 0)} credits` : "";
+    const show = $("p-free").checked ? rows.filter(s => s.registered || !s.clashes) : rows;
+    const swapOpts = mine.map(s => `<option value="${s.section_id}">${esc(s.course_code)}</option>`).join("");
+    $("p-table").innerHTML = `<thead><tr><th>Code</th><th>Course</th><th>Cr.</th><th>Instructor</th>
+        <th>Time</th><th>Room</th><th>Seats</th><th></th></tr></thead><tbody>` +
+      show.map(s => {
+        const full = s.seats_left <= 0, tags = [];
+        if (s.registered) tags.push(`<span class="sch-tag green">registered</span>`);
+        if (!s.registered && s.clashes) tags.push(`<span class="sch-tag red">time clash</span>`);
+        if (!s.registered && s.same_course_taken) tags.push(`<span class="sch-tag red">other section taken</span>`);
+        let act = "";
+        if (canChoose && s.registered) act = `<button class="sch-btn del" data-drop="${s.section_id}">Drop</button>`;
+        else if (canChoose) act = `<button class="sch-btn add" data-add="${s.section_id}" ${full ? "disabled" : ""}>Add</button>` +
+            (mine.length ? ` <select class="sch-btn" data-swap="${s.section_id}" ${full ? "disabled" : ""}>
+                <option value="">Replace…</option>${swapOpts}</select>` : "");
+        return `<tr class="${s.registered ? "mine" : ""} ${(!s.registered && (full || s.clashes)) ? "bad" : ""}">
+          <td>${esc(s.course_code)}<br><small>#${s.section_id}</small></td><td>${esc(s.course_name)}<br>${tags.join("")}</td>
+          <td>${s.credits}</td><td>${esc(s.instructor_name)}</td><td>${fmtTimes(s.meetings)}</td>
+          <td>${esc(s.room_number)}</td><td>${s.seats_left}/${s.capacity}</td><td>${act}</td></tr>`;
+      }).join("") + `</tbody>`;
+  }
+
+  $("p-table").addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const student_id = $("p-student").value ? +$("p-student").value : undefined;
+    try {
+      if (b.dataset.add) {
+        await api("/api/registrations", {method: "POST", body: JSON.stringify({section_id: +b.dataset.add, student_id})});
+        say($("p-msg"), "Course added — it is already in your schedule.", "ok");
+      } else if (b.dataset.drop) {
+        const qs = student_id ? "?student_id=" + student_id : "";
+        await api(`/api/registrations/${b.dataset.drop}${qs}`, {method: "DELETE"});
+        say($("p-msg"), "Course dropped from your schedule.", "ok");
+      }
+      loadPick();
+    } catch (e) { say($("p-msg"), e.message, "err"); }
+  });
+  $("p-table").addEventListener("change", async ev => {
+    const sel = ev.target.closest("select[data-swap]"); if (!sel || !sel.value) return;
+    const student_id = $("p-student").value ? +$("p-student").value : undefined;
+    try {
+      await api("/api/registrations/swap", {method: "POST", body: JSON.stringify(
+        {old_section_id: +sel.value, new_section_id: +sel.dataset.swap, student_id})});
+      say($("p-msg"), "Course replaced — schedule updated.", "ok");
+    } catch (e) { say($("p-msg"), "Not replaced: " + e.message, "err"); }
+    loadPick();
+  });
+  $("p-q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(loadPick, 300); });
+  ["p-term","p-free"].forEach(id => $(id).addEventListener("change", () => id === "p-free" ? drawPick() : loadPick()));
+  $("p-student").addEventListener("change", loadPick);
+
+  // ======================================================= TRANSCRIPT
+  async function loadTranscript() {
+    if (!await init()) return;
+    const qs = $("t-student").value ? "?student_id=" + $("t-student").value : "";
+    try {
+      const d = await api("/api/transcript" + qs), st = d.student;
+      const f2 = x => x == null ? "" : Number(x).toFixed(2);
+      let h = `<h3>TRANSCRIPT</h3><div class="tr-info">
+        <span>Student name</span><b>${esc(st.full_name)}</b>
+        <span>Student ID</span><span>${st.student_id}</span>
+        <span>Department</span><span>${esc(st.department_name)}</span>
+        <span>Year of admission</span><span>${st.enrollment_year}-${st.enrollment_year + 1}</span></div>
+        <table><thead><tr><th>Code</th><th>Course title</th><th>Credits</th><th>Score</th>
+        <th>Letter grade</th><th>GPA points</th><th>Traditional grade</th></tr></thead><tbody>`;
+      for (const t of d.terms) {
+        h += `<tr class="tr-term"><td colspan="7">${esc(t.term_label)}</td></tr>`;
+        for (const c of t.courses) h += `<tr><td>${esc(c.course_code)}</td><td>${esc(c.course_name)}${c.is_retake ? " **" : ""}</td>
+            <td class="n">${c.credits}</td><td class="n">${f2(c.score)}</td><td class="n">${esc(c.grade || "")}</td>
+            <td class="n">${f2(c.gpa_points)}</td><td class="n">${esc(c.traditional || "")}</td></tr>`;
+        h += `<tr class="tr-sum"><td colspan="7">Credits taken ${t.credits_taken}. Credits earned ${t.credits_earned}. GPA ${f2(t.term_gpa)}</td></tr>`;
+      }
+      h += `</tbody></table><div class="tr-total">Total credits taken ${st.credits_taken}. Total credits earned ${st.credits_earned}. Cumulative GPA ${f2(st.cumulative_gpa)}</div>
+        <div class="tr-notes">** Course retaken<br>One academic credit equals 25–30 academic hours<br>${new Date().toLocaleDateString("en-GB")}</div>`;
+      $("tr-doc").innerHTML = h; $("tr-doc").hidden = false; say($("t-msg"), "");
+    } catch (e) { $("tr-doc").hidden = true; say($("t-msg"), e.message, "err"); }
+  }
+  $("t-load").onclick = loadTranscript;
+  $("t-print").onclick = () => window.print();
+
+  // ======================================================= live refresh
+  // The database bumps schedule_version on ANY change (subject chosen, time moved,
+  // section edited — by anyone). We poll it and redraw only when it changes.
+  let version = null, polling = null;
+  async function poll() {
+    try {
+      const v = (await api("/api/schedule/version")).version;
+      if (version !== null && v !== version) {
+        if (!$("sched").hidden) { await loadSchedule(true); flashLive(); }
+        if (!$("pick").hidden) loadPick();
+      }
+      version = v;
+    } catch {}
+  }
+  function flashLive() {
+    const el = $("s-live"); el.textContent = "● updated " + new Date().toLocaleTimeString("en-GB");
+    el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2000);
+  }
+  function syncPolling() {
+    const visible = !$("sched").hidden || !$("pick").hidden;
+    if (visible && !polling) { polling = setInterval(poll, POLL_MS); poll(); }
+    if (!visible && polling) { clearInterval(polling); polling = null; }
+  }
+
+  $("s-load").onclick = () => loadSchedule();
+  $("s-term").addEventListener("change", () => loadSchedule());
+
+  // load a tab when it becomes visible — works with whatever tab code index.html already has
+  const onShow = { sched: () => loadSchedule(), pick: loadPick, trans: loadTranscript };
+  for (const id of Object.keys(onShow)) {
+    new MutationObserver(() => { if (!$(id).hidden) onShow[id](); syncPolling(); })
+      .observe($(id), {attributes: true, attributeFilter: ["hidden"]});
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+})();
+</script>
+<script>
+// ---- Face ID: second login step + enroll/remove (OpenCV on the server)
+(() => {
+  const $ = id => document.getElementById(id);
+  const tok = () => localStorage.getItem("token") || "";
+  const say = (el, text, kind = "") => { el.textContent = text; el.className = "sch-msg " + kind; };
+  let STREAM = null;
+  function stopCam() {
+    if (STREAM) { STREAM.getTracks().forEach(t => t.stop()); STREAM = null; }
+    document.querySelectorAll("video.cam").forEach(v => { v.srcObject = null; });
+  }
+  window.faceStopCam = stopCam;
+  async function startCam(v) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("The camera works only on https:// or localhost.");
+    stopCam();
+    try { STREAM = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}, audio: false}); }
+    catch { throw new Error("Cannot open the camera. Allow camera access in the browser."); }
+    v.srcObject = STREAM; await v.play().catch(() => {});
+  }
+  function snap(v) {
+    if (!v.videoWidth) return Promise.reject(new Error("Start the camera first."));
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Could not take the photo.")), "image/jpeg", 0.9));
+  }
+  const SAY = {center: "Look straight at the camera", left: "Turn your head to your LEFT", right: "Turn your head to your RIGHT"};
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function liveCapture(v, steps, el) {   // one photo per step of the head-turn challenge the server chose
+    if (!v.videoWidth) throw new Error("Start the camera first.");
+    const shots = [];
+    try {
+      el.textContent = "Get ready…"; await sleep(1200);
+      for (const s of steps) {
+        for (let n = s === "center" ? 3 : 4; n > 0; n--) { el.textContent = SAY[s] + " … " + n; await sleep(1000); }
+        el.textContent = "Hold still"; shots.push(await snap(v));
+      }
+      el.textContent = "Checking…";
+      return shots;
+    } catch (e) { el.textContent = ""; throw e; }
+  }
+  const addShots = (fd, shots) => shots.forEach((b, i) => fd.append("photos", b, "face" + i + ".jpg"));
+  async function call(path, body, method = "POST") {
+    const fd = body instanceof FormData;
+    const r = await fetch(path, {method, headers: {...(body && !fd ? {"Content-Type": "application/json"} : {}),
+      ...(tok() ? {Authorization: "Bearer " + tok()} : {})}, body: body ? (fd ? body : JSON.stringify(body)) : undefined});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      let m = d.detail; if (Array.isArray(m)) m = m.map(x => x.msg).join("; ");
+      throw new Error(m || r.statusText);
+    }
+    return d;
+  }
+
+  // --- login, second step
+  let FT = null, FS = [];
+  window.faceLogin = async d => {
+    FT = d.face_token; FS = d.steps;
+    $("login-box").hidden = true; $("face-box").hidden = false; say($("l-msg"), "", "err");
+    try { await startCam($("l-video")); } catch (e) { say($("l-msg"), e.message, "err"); }
+  };
+  $("l-back").onclick = () => { stopCam(); FT = null; $("l-prompt").textContent = ""; $("face-box").hidden = true; $("login-box").hidden = false; };
+  $("l-snap").onclick = async e => {
+    e.target.disabled = true; say($("l-msg"), "", "err");
+    try {
+      const shots = await liveCapture($("l-video"), FS, $("l-prompt"));
+      const fd = new FormData(); fd.append("face_token", FT); addShots(fd, shots);
+      const d = await call("/api/login/face", fd);
+      localStorage.setItem("token", d.token); stopCam(); location.reload();
+    } catch (err) { say($("l-msg"), err.message, "err"); }
+    $("l-prompt").textContent = ""; e.target.disabled = false;
+  };
+
+  // --- Face ID tab
+  async function refresh() {
+    try {
+      const s = await call("/api/face/status", null, "GET");
+      $("f-state").innerHTML = s.enrolled ? "<b>Face ID is on</b>" + (s.enrolled_at ? " (saved " + s.enrolled_at.slice(0, 10) + ")" : "") : "<b>Face ID is off</b>";
+    } catch (e) { $("f-state").innerHTML = ""; say($("f-msg"), e.message, "err"); }
+  }
+  new MutationObserver(() => { if (!$("face").hidden) refresh(); })
+    .observe($("face"), {attributes: true, attributeFilter: ["hidden"]});
+  $("f-cam").onclick = async () => { try { await startCam($("f-video")); say($("f-msg"), ""); } catch (e) { say($("f-msg"), e.message, "err"); } };
+  $("f-enroll").onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const pw = $("f-pass").value; if (!pw) throw new Error("Enter your password.");
+      if (!$("f-video").videoWidth) throw new Error("Start the camera first.");
+      const c = await call("/api/face/challenge", {});
+      const shots = await liveCapture($("f-video"), c.steps, $("f-prompt"));
+      const fd = new FormData(); fd.append("password", pw); fd.append("face_token", c.face_token); addShots(fd, shots);
+      const d = await call("/api/face/enroll", fd); $("f-pass").value = "";
+      say($("f-msg"), d.message, "ok"); refresh();
+    } catch (err) { say($("f-msg"), err.message, "err"); }
+    $("f-prompt").textContent = ""; e.target.disabled = false;
+  };
+  $("f-remove").onclick = async e => {
+    if (!confirm("Delete your saved face data?")) return;
+    e.target.disabled = true;
+    try {
+      const pw = $("f-pass").value; if (!pw) throw new Error("Enter your password.");
+      const d = await call("/api/face/remove", {password: pw}); $("f-pass").value = "";
+      say($("f-msg"), d.message, "ok"); refresh();
+    } catch (err) { say($("f-msg"), err.message, "err"); }
+    e.target.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
