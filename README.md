@@ -233,3 +233,26 @@ Interactive documentation is available while the server runs: **http://127.0.0.1
 - `database_url.txt` and `.jwt_secret` hold secrets and are in `.gitignore`. Never upload them to GitHub.
 - Passwords are stored as scrypt hashes. Face data is stored as a 128-number vector, not as a photo.
 - The demo passwords above are for testing only. Do not use them on a real system.
+## SQL Scripts
+
+The SQL implementation is organized into five separate files, each responsible for a specific part of the database:
+
+| File | Description |
+|---|---|
+| `01-schema.sql` | Creates the six database tables (departments, instructors, courses, students, sections, and enrollments), including primary keys, foreign keys, constraints, and relationships. |
+| `02-data.sql` | Populates the database with sample records using INSERT statements and PostgreSQL `generate_series()`. |
+| `03-queries.sql` | Contains SQL queries demonstrating JOINs, filtering, sorting, aggregate functions, GROUP BY, HAVING, and data retrieval across multiple tables. |
+| `04-views-indexes.sql` | Creates the `v_student_transcript` view and an index on enrollments. Also includes EXPLAIN ANALYZE statements to examine query execution performance. |
+| `05-function-triggers.sql` | Implements the `get_student_gpa()` function to calculate student GPA and the `check_section_capacity()` trigger to prevent registrations when a course section reaches its capacity. |
+
+### Execution Order
+
+To set up the database, execute the SQL scripts in the following order:
+
+1. `01-schema.sql` – Create database tables.
+2. `02-data.sql` – Insert sample data.
+3. `03-queries.sql` – Execute database queries.
+4. `04-views-indexes.sql` – Create views and indexes.
+5. `05-function-triggers.sql` – Create functions and triggers.
+
+The scripts can be executed through DBeaver's SQL Editor or using PostgreSQL's `psql` command-line tool.
