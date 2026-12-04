@@ -5,3 +5,5 @@ venv/
 .venv/
 models/*.onnx
 .vscode/
+database_url.txt
+.jwt_secret
